@@ -4,11 +4,12 @@ import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import Molecule3D from './Molecule3D'
 import {
-  CLUSTER_COLORS, FUNNEL, PURITY, SIDECHECK, roundSprite,
+  CLUSTER_COLORS, FUNNEL, PURITY, SIDECHECK, V2METRICS, roundSprite,
   useEnrich, useMolecules, useRules, useSpace,
 } from './data'
 
 export type SceneState = {
+  stage: number
   morph: number
   isolate: number | null
   overlay: boolean
@@ -99,36 +100,61 @@ export function BitsScene() {
 
 /* --------------------------------------------------------------- pipeline */
 const STAGES = [
-  { label: 'Standardise', color: COBALT },
-  { label: 'Deduplicate', color: MOSS },
-  { label: 'Protect', color: AMBER },
+  { label: '1 · Standardise', color: COBALT, before: 'std_before', after: 'std_after' },
+  { label: '2 · Deduplicate', color: MOSS, before: 'dedup_before', after: 'dedup_after' },
+  { label: '3 · Protect', color: AMBER, before: 'protect_before', after: 'protect_after' },
 ]
-export function PipelineScene() {
+
+/** Before / after conformers for the active preprocessing pass. */
+export function PipelineScene({ state }: { state: SceneState }) {
+  const mols = useMolecules()
+  const stage = Math.max(0, Math.min(2, state.stage))
+  const st = STAGES[stage]
   const g = useRef<THREE.Group>(null)
-  useFrame(({ clock }) => {
-    if (g.current) g.current.rotation.y = Math.sin(clock.elapsedTime * 0.18) * 0.22
+  const fade = useRef(0)
+  useEffect(() => { fade.current = 0 }, [stage])
+  useFrame((_, dt) => {
+    fade.current = Math.min(1, fade.current + dt * 1.6)
+    if (g.current) {
+      g.current.scale.setScalar(0.92 + 0.08 * fade.current)
+      g.current.position.y = (1 - fade.current) * -0.4
+    }
   })
+  if (!mols) return null
+  const before = mols[st.before]
+  const after = mols[st.after]
   return (
     <group ref={g}>
-      {STAGES.map((s, i) => (
-        <group key={s.label} position={[(i - 1) * 2.55, 0, i * -0.5]}>
-          <mesh rotation={[0, 0.25, 0]}>
-            <boxGeometry args={[2.3, 3.1, 0.5]} />
-            <meshPhysicalMaterial
-              color={s.color} transparent opacity={0.22} roughness={0.1}
-              transmission={0.6} thickness={0.6} metalness={0}
-            />
-          </mesh>
-          <mesh rotation={[0, 0.25, 0]} position={[0, 0, 0]}>
-            <boxGeometry args={[2.36, 3.16, 0.54]} />
-            <meshBasicMaterial color={s.color} wireframe transparent opacity={0.5} />
-          </mesh>
-          <Html center position={[0, -1.95, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="font-display text-[15px] tracking-wide" style={{ color: s.color }}>{s.label}</div>
-          </Html>
-        </group>
-      ))}
-      <Dust count={240} color={COBALT} radius={9} />
+      <group key={`b${stage}`} position={[-2.6, 0.4, 0]}>
+        <Molecule3D mol={before} scale={1.75} spin={0.2} />
+        <Html center position={[0, -2.5, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="w-[230px] text-center">
+            <div className="text-[13px] uppercase tracking-[0.18em] text-navy/45">before</div>
+            <div className="text-[15px] leading-tight text-navy/80">{before.label}</div>
+            <div className="mt-1 font-mono text-[14px]" style={{ color: st.color }}>{before.formula}</div>
+          </div>
+        </Html>
+      </group>
+
+      <Html center position={[0, 0.4, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="font-display text-[34px]" style={{ color: st.color }}>⟶</div>
+      </Html>
+
+      <group key={`a${stage}`} position={[2.6, 0.4, 0]}>
+        <Molecule3D mol={after} scale={1.75} spin={0.2} />
+        <Html center position={[0, -2.5, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="w-[230px] text-center">
+            <div className="text-[13px] uppercase tracking-[0.18em]" style={{ color: st.color }}>after</div>
+            <div className="text-[15px] leading-tight text-navy/80">{after.label}</div>
+            <div className="mt-1 font-mono text-[14px]" style={{ color: st.color }}>{after.formula}</div>
+          </div>
+        </Html>
+      </group>
+
+      <Html center position={[0, 3.0, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="whitespace-nowrap font-display text-[20px]" style={{ color: st.color }}>{st.label}</div>
+      </Html>
+      <Dust count={180} color={st.color} radius={9} />
     </group>
   )
 }
@@ -229,6 +255,7 @@ export function BarsScene({ slide }: { slide: string }) {
   const bars = useMemo(() => {
     if (slide === 'purity') return PURITY.map((b) => ({ label: b.label, v: b.v, max: 100, suffix: '%' }))
     if (slide === 'side-check') return SIDECHECK.map((b) => ({ label: b.label, v: b.v, max: 0.9, suffix: '' }))
+    if (slide === 'model1-v2') return V2METRICS.map((b) => ({ label: b.label, v: b.v, max: 0.75, suffix: '' }))
     return (enrich?.bars ?? []).map((b) => ({ label: b.label.replace('Family ', 'f'), v: b.fold, max: 60, suffix: '×' }))
   }, [slide, enrich])
 
@@ -376,11 +403,8 @@ export function FunnelScene() {
               <cylinderGeometry args={[r, r * 0.92, 0.3, 48]} />
               <meshPhysicalMaterial color={col} roughness={0.25} metalness={0.1} transparent opacity={0.85} />
             </mesh>
-            <Html center position={[r + 1.9, 0, 0]} style={{ pointerEvents: 'none' }}>
-              <div className="flex w-[250px] items-baseline gap-3">
-                <span className="font-display text-[26px]" style={{ color: col }}>{f.v}</span>
-                <span className="text-[13px] leading-tight text-navy/70">{f.label}</span>
-              </div>
+            <Html center position={[r + 0.95, 0.1, 0]} style={{ pointerEvents: 'none' }}>
+              <div className="font-display text-[26px] leading-none" style={{ color: col }}>{f.v}</div>
             </Html>
           </group>
         )
@@ -421,38 +445,73 @@ export function LeadScene({ state }: { state: SceneState }) {
   )
 }
 
-/* ---------------------------------------------------------------- pillars */
-const PILLARS = [
-  { label: 'Ward', sub: 'navigate', color: COBALT, h: 3.4 },
-  { label: 'HDBSCAN + kNN', sub: 'nearest drug', color: MOSS, h: 2.9 },
-  { label: 'Global rules', sub: 'baseline', color: '#2563EB', h: 2.4 },
-  { label: 'Family rules', sub: 'explain', color: AMBER, h: 3.0 },
+/* ----------------------------------------------------------------- matrix */
+const MODELS = [
+  { label: 'Ward', color: COBALT },
+  { label: 'HDBSCAN + kNN', color: MOSS },
+  { label: 'Global rules', color: '#2563EB' },
+  { label: 'Family rules', color: AMBER },
 ]
-export function PillarsScene() {
+const JOBS = [
+  { label: 'Navigate chemistry', cells: [1, 0.35, 0, 0] },
+  { label: 'Find the nearest drug', cells: [0.3, 1, 0, 0.2] },
+  { label: 'Predict potency', cells: [0, 0, 1, 0.6] },
+  { label: 'Explain and propose', cells: [0.25, 0, 0.45, 1] },
+]
+
+/** Which model answers which question — height and colour show fitness, not a measured quantity. */
+export function MatrixScene() {
   const g = useRef<THREE.Group>(null)
-  useFrame(({ clock }) => {
-    if (g.current) g.current.rotation.y = Math.sin(clock.elapsedTime * 0.17) * 0.3
+  const grow = useRef(0)
+  useFrame(({ clock }, dt) => {
+    grow.current = Math.min(1, grow.current + dt * 0.8)
+    if (g.current) g.current.rotation.y = Math.sin(clock.elapsedTime * 0.15) * 0.05
   })
   return (
-    <group ref={g} position={[0, -1.4, 0]}>
-      {PILLARS.map((p, i) => (
-        <group key={p.label} position={[(i - 1.5) * 1.7, 0, 0]}>
-          <mesh position={[0, p.h / 2, 0]}>
-            <boxGeometry args={[1.0, p.h, 1.0]} />
-            <meshPhysicalMaterial color={p.color} roughness={0.18} metalness={0.15} transparent opacity={0.78} />
-          </mesh>
-          <Html center position={[0, p.h + 0.45, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="text-center">
-              <div className="font-display text-[15px]" style={{ color: p.color }}>{p.label}</div>
-              <div className="text-[11px] text-navy/55">{p.sub}</div>
-            </div>
-          </Html>
-        </group>
-      ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[11, 6]} />
+    <group ref={g} position={[1.0, -0.6, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
+        <planeGeometry args={[7.6, 7.6]} />
         <meshStandardMaterial color="#DCE5F7" roughness={0.9} transparent opacity={0.5} />
       </mesh>
+      {JOBS.map((job, r) =>
+        job.cells.map((v, c) => (
+          <Cell key={`${r}-${c}`} x={(c - 1.5) * 1.7} z={(r - 1.5) * 1.7} v={v} color={MODELS[c].color} grow={grow} />
+        )),
+      )}
+      {MODELS.map((m, c) => (
+        <Html key={m.label} center position={[(c - 1.5) * 1.7, 0.1, 4.6]} style={{ pointerEvents: 'none' }}>
+          <div className="w-[140px] text-center font-display text-[17px]" style={{ color: m.color }}>{m.label}</div>
+        </Html>
+      ))}
+      {JOBS.map((job, r) => (
+        <Html key={job.label} center position={[-4.6, 0.1, (r - 1.5) * 1.7]} style={{ pointerEvents: 'none' }}>
+          <div className="w-[155px] text-right text-[16px] leading-tight text-navy/80">{job.label}</div>
+        </Html>
+      ))}
+    </group>
+  )
+}
+
+function Cell({ x, z, v, color, grow }: { x: number; z: number; v: number; color: string; grow: React.MutableRefObject<number> }) {
+  const m = useRef<THREE.Mesh>(null)
+  const h = 0.12 + v * 1.5
+  useFrame(() => {
+    if (!m.current) return
+    const s = Math.max(0.001, grow.current)
+    m.current.scale.y = s
+    m.current.position.y = (h * s) / 2
+  })
+  return (
+    <group position={[x, 0, z]}>
+      <mesh ref={m}>
+        <boxGeometry args={[1.25, h, 1.25]} />
+        <meshPhysicalMaterial color={v > 0.6 ? color : '#C8D4EA'} roughness={0.25} metalness={0.1} transparent opacity={v > 0.6 ? 0.95 : 0.45} />
+      </mesh>
+      {v > 0.9 && (
+        <Html center position={[0, h + 0.42, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="text-[22px] font-bold" style={{ color }}>✓</div>
+        </Html>
+      )}
     </group>
   )
 }

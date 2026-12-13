@@ -7,6 +7,7 @@ export type Block =
   | { t: 'note'; text: string; tone?: Tone }
   | { t: 'image'; src: string; caption?: string }
   | { t: 'rows'; items: { l: string; v: string; w: number; tone?: Tone }[] }
+  | { t: 'steps'; items: { h: string; d: string; tone?: Tone }[] }
 
 export type SceneId =
   | 'hero'
@@ -19,7 +20,7 @@ export type SceneId =
   | 'rules'
   | 'funnel'
   | 'lead'
-  | 'pillars'
+  | 'matrix'
   | 'closing'
 
 export type Slide = {
@@ -57,7 +58,7 @@ export const SLIDES: Slide[] = [
     id: 'problem',
     act: 1,
     kicker: 'Why this project exists',
-    title: 'A chemist’s three questions',
+    title: 'Three questions, no labels',
     scene: 'hero',
     dark: true,
     side: 'left',
@@ -65,9 +66,9 @@ export const SLIDES: Slide[] = [
       {
         t: 'bullets',
         items: [
-          { h: 'Which molecules are related?', d: 'Kinase inhibitors arrive as a flat table: molecule, target, potency. No families, no motifs.' },
-          { h: 'Which chemistry goes with which kinase?', d: 'Nothing in the data states a rule. It has to be mined.', tone: 'moss' },
-          { h: 'Which known drug suggests a new use?', d: 'Repurposing needs a neighbour with a measured activity.', tone: 'amber' },
+          { h: 'Which molecules are alike?', d: 'Kinase inhibitors arrive as a flat table: molecule, target, potency. No families, no motifs.' },
+          { h: 'What makes a molecule hit a kinase?', d: 'Nothing in the data states a rule. It has to be mined.', tone: 'moss' },
+          { h: 'Which known drug could be reused?', d: 'Repurposing needs a neighbour with a measured activity.', tone: 'amber' },
         ],
       },
       { t: 'note', text: 'No labels anywhere, so every model in this work is unsupervised. Biology is used only after fitting, as evidence.' },
@@ -108,16 +109,16 @@ export const SLIDES: Slide[] = [
     side: 'right',
     blocks: [
       {
-        t: 'bullets',
+        t: 'steps',
         items: [
-          { h: '1 · Standardise', d: '432 records modified: largest organic fragment, neutralised, canonical SMILES.' },
-          { h: '2 · Deduplicate', d: '500 molecules merged into parents, 11 held out as unresolved.', tone: 'moss' },
-          { h: '3 · Protect', d: '330 false structural items prevented by reading the structure, not the name.', tone: 'amber' },
+          { h: '1 · Standardise', d: '432 records modified: the largest organic fragment is kept, charges are neutralised and the SMILES is made canonical.', tone: 'cobalt' },
+          { h: '2 · Deduplicate', d: '500 molecules merged into their parent compound, 11 held out as unresolved. A salt form and its parent are one molecule.', tone: 'moss' },
+          { h: '3 · Protect', d: '330 false structural items prevented: the chlorine of a hydrochloride belongs to the counter-ion, not to the molecule.', tone: 'amber' },
         ],
       },
-      { t: 'note', text: 'Two separate databases: structure 54,949 × 276 items, biology 35,263 × 981 items — joined only after fitting.' },
+      { t: 'note', text: 'Two databases come out: structure 54,949 × 276 items, biology 35,263 × 981 items — joined only after fitting.' },
     ],
-    hint: 'press → to run the pipeline',
+    hint: 'click a step, or press 1 · 2 · 3, to see it happen',
   },
   {
     id: 'tanimoto',
@@ -243,40 +244,79 @@ export const SLIDES: Slide[] = [
   {
     id: 'rules-intro',
     act: 3,
-    kicker: 'Association rules · FP-Growth',
-    title: 'Chemistry ⇒ biology, and never the reverse',
+    kicker: 'Association rules · the common ground',
+    title: 'What a rule is allowed to claim',
     scene: 'rules',
     side: 'left',
     blocks: [
       {
         t: 'bullets',
         items: [
-          { h: 'Support', d: 'How often the pattern occurs inside its population.' },
-          { h: 'Confidence', d: 'P(biology | chemistry), scored only over molecules actually measured on that kinase.', tone: 'moss' },
+          { h: 'Support', d: 'How often the pattern occurs in the population being mined.' },
+          { h: 'Confidence', d: 'P(biology | chemistry). For a kinase it is scored only over molecules actually measured on it.', tone: 'moss' },
           { h: 'Lift', d: 'How many times more often than chance. Rules are ranked by lift, because a few items dominate support.', tone: 'amber' },
         ],
       },
-      { t: 'note', text: 'Global model: 4 kinases with lift ≥ 3. Per-family model: 43.' },
+      { t: 'note', text: 'Two databases, one direction: chemistry (FG, RING, PROP) ⇒ biology (TARGET, POTENCY, MOA, DIS). Never the reverse, so no biology can leak into a chemical pattern.' },
     ],
   },
   {
-    id: 'findings',
+    id: 'model1',
     act: 3,
-    kicker: '24 coherent families · 21,396 molecules',
+    kicker: 'Model 1 · global rules, whole dataset at once',
+    title: 'The honest baseline',
+    scene: 'rules',
+    side: 'left',
+    blocks: [
+      {
+        t: 'stats',
+        items: [
+          { v: '1,526', l: 'non-trivial chemistry rules, from 2,526 itemsets' },
+          { v: '180', l: 'structure ⇒ biology rules, 180 of 180 significant at q < 0.05', tone: 'moss' },
+          { v: '90.8%', l: 'mean tested confidence on kinase rules, against 8.3% ordinary confidence', tone: 'amber' },
+        ],
+      },
+      { t: 'note', text: 'Validated on an 80/20 Murcko-scaffold hold-out: 95.9% of the biology rules keep lift ≥ 1.2 on unseen scaffolds (r = 0.87 for lift, 0.96 for confidence).' },
+    ],
+  },
+  {
+    id: 'model1-v2',
+    act: 3,
+    kicker: 'Model 1, enhanced · mined inside each population',
+    title: 'Same algorithm, honest populations',
+    scene: 'bars',
+    side: 'left',
+    blocks: [
+      {
+        t: 'bullets',
+        items: [
+          { h: '8,014 kinase rules over 136 kinases', d: 'Mined inside each kinase’s tested subset instead of all 35,263 rows. Max tested lift 4.04, against 1.23 before.' },
+          { h: '383 disease and 38 mechanism rules', d: 'Mined among the 445 molecules with an indication and the 422 with a mechanism, so they are not diluted.', tone: 'moss' },
+          { h: '314 non-redundant potency rules', d: '452 pruned to 314 when a simpler antecedent already reached the same lift.', tone: 'amber' },
+        ],
+      },
+      { t: 'note', text: 'Bars: the CBA-style ensemble of potency rules, scored on unseen scaffolds against a 23% base rate.' },
+    ],
+    hint: 'drag to orbit',
+  },
+  {
+    id: 'model2',
+    act: 3,
+    kicker: 'Model 2 · FP-Growth inside each Ward family',
     title: '7,382 rules collapse into 317 findings',
     scene: 'rules',
     side: 'left',
     blocks: [
-      { t: 'lead', text: 'Rules ending in the same consequent describe the same molecules in different words, so each group is kept as one finding.' },
+      { t: 'lead', text: '24 coherent families, 21,396 molecules. Rules ending in the same consequent describe the same molecules in different words, so each group is kept as one finding.' },
       {
         t: 'stats',
         items: [
-          { v: '14.3×', l: 'B-raf', tone: 'moss' },
-          { v: '13.4×', l: 'Src', tone: 'moss' },
-          { v: '11.4×', l: 'Nek1', tone: 'moss' },
+          { v: '43', l: 'kinases with a rule of lift ≥ 3 (4 in the global model)', tone: 'moss' },
+          { v: '14.3×', l: 'B-raf, the strongest finding', tone: 'moss' },
+          { v: '1.89', l: 'mean potency lift', tone: 'amber' },
         ],
       },
-      { t: 'note', text: 'In family 5 alone, 402 rules reduce to 10 findings — 240 of them about LRRK2.' },
+      { t: 'note', text: 'In family 5 alone, 402 rules reduce to 10 findings — 240 of them about LRRK2. Counting rules would overstate the evidence tenfold.' },
     ],
     hint: 'hover a finding · F filters kinase rules',
   },
@@ -288,9 +328,18 @@ export const SLIDES: Slide[] = [
     scene: 'funnel',
     side: 'left',
     blocks: [
-      { t: 'note', text: 'Hypotheses where the candidate was measured and is not potent are dropped: that is evidence against the lead.' },
+      {
+        t: 'rows',
+        items: [
+          { l: 'kNN similarity hypotheses', v: '500', w: 100 },
+          { l: 'Candidate in a coherent family', v: '331', w: 66 },
+          { l: 'Shared rule with the known drug', v: '224', w: 45 },
+          { l: 'Leads after merging duplicates', v: '59', w: 12, tone: 'moss' },
+          { l: 'Tier B — never measured on that kinase', v: '22', w: 4.4, tone: 'amber' },
+        ],
+      },
+      { t: 'note', text: 'The 17 candidates measured and found not potent are dropped: that is evidence against the lead.' },
     ],
-    hint: 'each disc is a filter',
   },
   {
     id: 'lead',
@@ -310,18 +359,18 @@ export const SLIDES: Slide[] = [
       },
       { t: 'note', text: 'A lead is a laboratory hypothesis, not evidence of activity.', tone: 'amber' },
     ],
-    hint: 'drag either molecule · O overlays them',
+    hint: 'drag either molecule · O superimposes them',
   },
   {
     id: 'side-check',
     act: 3,
-    kicker: 'Scaffold-disjoint side check',
-    title: 'Do the rules predict potency?',
+    kicker: 'Scaffold-disjoint side check · ROC-AUC',
+    title: 'Which rules predict potency?',
     scene: 'bars',
     side: 'left',
     blocks: [
-      { t: 'lead', text: '80/20 split by Murcko scaffold, so no scaffold appears on both sides. 17,038 training and 4,358 test molecules.' },
-      { t: 'note', text: 'Honest result: per-family rules do not predict better than global ones. Their value is readable rules and new leads.', tone: 'amber' },
+      { t: 'lead', text: 'One 80/20 split by Murcko scaffold, no scaffold on both sides: 17,038 training and 4,358 test molecules, 20.8% of them potent.' },
+      { t: 'note', text: 'Honest result: family rules do not predict better than global ones, and raw chemistry beats both. The value of model 2 is readable findings and new leads.', tone: 'amber' },
     ],
     hint: 'drag to orbit',
   },
@@ -330,26 +379,28 @@ export const SLIDES: Slide[] = [
     act: 4,
     kicker: 'Four models, four jobs',
     title: 'No single best model',
-    scene: 'pillars',
+    scene: 'matrix',
     side: 'right',
     blocks: [
+      { t: 'lead', text: 'Each model answers one question well and the others badly, so the platform runs all four. The grid marks the tool to reach for.' },
       {
         t: 'bullets',
         items: [
-          { h: 'Ward', d: 'Navigate: 30 families, 300 series, every molecule assigned.' },
-          { h: 'HDBSCAN + kNN', d: 'Nearest known drug: 1,090 clusters, 6.03% noise.', tone: 'moss' },
-          { h: 'Global rules', d: 'Predictive baseline: ROC-AUC 0.706.', tone: 'cobalt' },
-          { h: 'Per-family rules', d: 'Explain and propose: 317 findings, 59 leads.', tone: 'amber' },
+          { h: 'Ward', d: 'Navigate: 30 families and 300 series, every molecule assigned.' },
+          { h: 'HDBSCAN + kNN', d: 'Nearest known drug: 1,090 clusters, 6.03% noise, precision@1 33.71%.', tone: 'moss' },
+          { h: 'Global rules', d: 'Predict: ROC-AUC 0.683 on unseen scaffolds.', tone: 'cobalt' },
+          { h: 'Family rules', d: 'Explain and propose: 317 findings, 59 leads.', tone: 'amber' },
         ],
       },
     ],
+    hint: 'drag to orbit the grid',
   },
   {
     id: 'platform',
     act: 4,
     kicker: 'DrugScope AI platform',
     title: 'Where a chemist actually works',
-    scene: 'pillars',
+    scene: 'hero',
     side: 'left',
     blocks: [
       { t: 'image', src: 'img/platform.jpg', caption: 'machinelearning2cs.netlify.app — Next.js front end, FastAPI serving the result tables and on-demand 3D chemistry' },
