@@ -90,6 +90,16 @@ export const SIDECHECK = [
   { label: 'RF on global rules', v: 0.791 },
   { label: 'RF on raw chemistry', v: 0.861 },
 ]
+/** v2 enhanced global model, unseen-scaffold evaluation (result.md). */
+export const V2METRICS = [
+  { label: 'Potent base rate', v: 0.230 },
+  { label: 'Balanced accuracy', v: 0.631 },
+  { label: 'Recall', v: 0.660 },
+  { label: 'ROC-AUC', v: 0.683 },
+  { label: 'PR-AUC', v: 0.419 },
+  { label: 'Top-10% precision', v: 0.512 },
+]
+
 export const FUNNEL = [
   { label: 'kNN similarity hypotheses', v: 500 },
   { label: 'Candidate in a coherent family', v: 331 },

@@ -15,7 +15,7 @@ export function Dock({
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 pb-5">
       {hint && (
-        <div className={`fade-in text-[11px] uppercase tracking-[0.2em] ${dark ? 'text-white/45' : 'text-navy/40'}`}>{hint}</div>
+        <div className={`fade-in text-[13px] uppercase tracking-[0.2em] ${dark ? 'text-white/45' : 'text-navy/40'}`}>{hint}</div>
       )}
       <div className={`pointer-events-auto flex h-[50px] items-center gap-3 rounded-full px-4 shadow-card ring-1 ${
         dark ? 'glass-dark ring-white/15' : 'glass ring-navy/10'
@@ -35,11 +35,11 @@ export function Dock({
         </div>
         <button onClick={onNext} className={`px-2 text-[18px] ${dark ? 'text-white/70' : 'text-navy/60'} hover:opacity-70`} aria-label="next">→</button>
         <span className={`mx-1 h-5 w-px ${dark ? 'bg-white/20' : 'bg-navy/15'}`} />
-        <button onClick={onOverview} className={`text-[12px] uppercase tracking-wider ${dark ? 'text-white/65' : 'text-navy/60'} hover:opacity-70`}>Overview</button>
-        <button onClick={onReset} className={`text-[12px] uppercase tracking-wider ${dark ? 'text-white/65' : 'text-navy/60'} hover:opacity-70`}>Reset</button>
+        <button onClick={onOverview} className={`text-[13px] uppercase tracking-wider ${dark ? 'text-white/65' : 'text-navy/60'} hover:opacity-70`}>Overview</button>
+        <button onClick={onReset} className={`text-[13px] uppercase tracking-wider ${dark ? 'text-white/65' : 'text-navy/60'} hover:opacity-70`}>Reset</button>
         <button
           onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-          className={`text-[12px] uppercase tracking-wider ${dark ? 'text-white/65' : 'text-navy/60'} hover:opacity-70`}
+          className={`text-[13px] uppercase tracking-wider ${dark ? 'text-white/65' : 'text-navy/60'} hover:opacity-70`}
         >Full</button>
       </div>
     </div>
@@ -49,8 +49,8 @@ export function Dock({
 export function ActRail({ slide, dark }: { slide: Slide; dark: boolean }) {
   return (
     <div className="pointer-events-none absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-[clamp(20px,4vw,52px)] pt-5">
-      <div className={`text-[11px] uppercase tracking-[0.3em] ${dark ? 'text-white/45' : 'text-navy/45'}`}>{ACTS[slide.act]}</div>
-      <div className={`text-[11px] uppercase tracking-[0.3em] ${dark ? 'text-white/35' : 'text-navy/35'}`}>DrugScope AI · ESI-SBA</div>
+      <div className={`text-[13px] uppercase tracking-[0.28em] ${dark ? 'text-white/45' : 'text-navy/45'}`}>{ACTS[slide.act]}</div>
+      <div className={`text-[13px] uppercase tracking-[0.28em] ${dark ? 'text-white/35' : 'text-navy/35'}`}>DrugScope AI · ESI-SBA</div>
     </div>
   )
 }
@@ -68,7 +68,7 @@ export function Overview({ index, onGo, onClose }: { index: number; onGo: (i: nu
             }`}
           >
             <div className="text-[10px] uppercase tracking-[0.2em] text-sky2/80">{String(i + 1).padStart(2, '0')} · {s.kicker.slice(0, 26)}</div>
-            <div className="mt-1 font-display text-[16px] leading-tight text-white">{s.title}</div>
+            <div className="mt-1 font-display text-[17px] leading-tight text-white">{s.title}</div>
           </button>
         ))}
       </div>

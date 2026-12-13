@@ -7,11 +7,11 @@ const TONE: Record<Tone, { text: string; bg: string; bar: string }> = {
   navy: { text: 'text-navy', bg: 'bg-navy/10', bar: 'bg-navy' },
 }
 
-function BlockView({ b, dark }: { b: Block; dark: boolean }) {
+function BlockView({ b, dark, stage, onStage }: { b: Block; dark: boolean; stage: number; onStage: (n: number) => void }) {
   const muted = dark ? 'text-white/70' : 'text-navy/70'
   switch (b.t) {
     case 'lead':
-      return <p className={`max-w-[46ch] text-[19px] leading-relaxed ${dark ? 'text-white/85' : 'text-navy/85'}`}>{b.text}</p>
+      return <p className={`max-w-[44ch] text-[22px] leading-relaxed ${dark ? 'text-white/85' : 'text-navy/85'}`}>{b.text}</p>
     case 'stats':
       return (
         <div className="flex flex-wrap gap-7">
@@ -19,8 +19,8 @@ function BlockView({ b, dark }: { b: Block; dark: boolean }) {
             const t = TONE[s.tone ?? 'cobalt']
             return (
               <div key={s.l}>
-                <div className={`font-display text-[42px] leading-none ${dark ? 'text-white' : t.text}`}>{s.v}</div>
-                <div className={`mt-1 max-w-[20ch] text-[13px] leading-snug ${muted}`}>{s.l}</div>
+                <div className={`font-display text-[48px] leading-none ${dark ? 'text-white' : t.text}`}>{s.v}</div>
+                <div className={`mt-1 max-w-[21ch] text-[15px] leading-snug ${muted}`}>{s.l}</div>
               </div>
             )
           })}
@@ -35,24 +35,47 @@ function BlockView({ b, dark }: { b: Block; dark: boolean }) {
               <div key={it.h} className="flex gap-3">
                 <span className={`mt-[9px] h-[10px] w-[10px] shrink-0 rounded-full ${t.bar}`} />
                 <div>
-                  <div className={`font-display text-[19px] ${dark ? 'text-white' : 'text-navy'}`}>{it.h}</div>
-                  <div className={`max-w-[44ch] text-[15px] leading-snug ${muted}`}>{it.d}</div>
+                  <div className={`font-display text-[22px] ${dark ? 'text-white' : 'text-navy'}`}>{it.h}</div>
+                  <div className={`max-w-[42ch] text-[17px] leading-snug ${muted}`}>{it.d}</div>
                 </div>
               </div>
             )
           })}
         </div>
       )
+    case 'steps':
+      return (
+        <div className="pointer-events-auto flex flex-col gap-3">
+          {b.items.map((it, i) => {
+            const t = TONE[it.tone ?? 'cobalt']
+            const on = stage === i
+            return (
+              <button
+                key={it.h}
+                onClick={() => onStage(i)}
+                className={`flex max-w-[44ch] gap-3 rounded-2xl border-l-[4px] px-4 py-3 text-left transition ${
+                  on ? `${t.bg} shadow-card` : 'bg-transparent hover:bg-navy/[0.04]'
+                } ${on ? t.text.replace('text-', 'border-') : 'border-navy/15'}`}
+              >
+                <div>
+                  <div className={`font-display text-[22px] ${on ? t.text : dark ? 'text-white' : 'text-navy'}`}>{it.h}</div>
+                  <div className={`text-[17px] leading-snug ${muted}`}>{it.d}</div>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      )
     case 'rows':
       return (
-        <div className="flex max-w-[42ch] flex-col gap-3">
+        <div className="flex max-w-[44ch] flex-col gap-3">
           {b.items.map((r) => {
             const t = TONE[r.tone ?? 'cobalt']
             return (
               <div key={r.l}>
-                <div className={`mb-1 flex justify-between text-[13px] ${muted}`}>
+                <div className={`mb-1 flex justify-between text-[16px] ${muted}`}>
                   <span>{r.l}</span>
-                  <span className={`font-semibold ${t.text}`}>{r.v}</span>
+                  <span className={`font-display text-[20px] ${t.text}`}>{r.v}</span>
                 </div>
                 <div className={`h-[9px] w-full rounded-full ${dark ? 'bg-white/10' : 'bg-navy/10'}`}>
                   <div className={`h-full rounded-full ${t.bar} transition-all duration-1000`} style={{ width: `${Math.max(2, r.w)}%` }} />
@@ -64,7 +87,7 @@ function BlockView({ b, dark }: { b: Block; dark: boolean }) {
       )
     case 'note':
       return (
-        <p className={`max-w-[48ch] border-l-[3px] pl-3 text-[14px] leading-snug ${
+        <p className={`max-w-[46ch] border-l-[3px] pl-3 text-[16px] leading-snug ${
           (b.tone ?? 'cobalt') === 'moss' ? 'border-moss' : (b.tone ?? 'cobalt') === 'amber' ? 'border-amber2' : 'border-cobalt'
         } ${muted}`}>{b.text}</p>
       )
@@ -72,13 +95,15 @@ function BlockView({ b, dark }: { b: Block; dark: boolean }) {
       return (
         <figure className="max-w-[560px]">
           <img src={b.src} alt="" className="w-full rounded-xl shadow-card ring-1 ring-navy/10" />
-          {b.caption && <figcaption className={`mt-2 text-[13px] ${muted}`}>{b.caption}</figcaption>}
+          {b.caption && <figcaption className={`mt-2 text-[15px] ${muted}`}>{b.caption}</figcaption>}
         </figure>
       )
   }
 }
 
-export default function Overlay({ slide, index, total }: { slide: Slide; index: number; total: number }) {
+export default function Overlay({ slide, index, total, stage, onStage }: {
+  slide: Slide; index: number; total: number; stage: number; onStage: (n: number) => void
+}) {
   const dark = !!slide.dark
   const side = slide.side ?? 'left'
   const scrim =
@@ -105,12 +130,12 @@ export default function Overlay({ slide, index, total }: { slide: Slide; index: 
       <div className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center ${scrim}`}>
         <div className="slide-enter flex flex-col items-center">
           <img src="img/logo.jpg" alt="" className="mb-5 h-[86px] w-[86px] rounded-full bg-white object-contain p-1" />
-          <div className="text-[13px] uppercase tracking-[0.34em] text-sky2">{slide.kicker}</div>
+          <div className="text-[15px] uppercase tracking-[0.32em] text-sky2">{slide.kicker}</div>
           <h1 className="mt-4 font-display text-[clamp(56px,9vw,116px)] font-bold leading-none text-white">DrugScope AI</h1>
-          <p className="mt-5 max-w-[30ch] text-[20px] leading-snug text-white/80">
+          <p className="mt-5 max-w-[30ch] text-[23px] leading-snug text-white/80">
             An unsupervised solution for kinase-inhibitor association rules and drug repurposing
           </p>
-          <p className="mt-7 text-[14px] leading-relaxed text-white/60">
+          <p className="mt-7 text-[16px] leading-relaxed text-white/60">
             Kherarba Badis · Daho Bachir Ghada · Ould Mohammed Ibrahim · Kherraz Maroua
             <br />supervised by Dr. Dif Nassima
           </p>
@@ -126,18 +151,18 @@ export default function Overlay({ slide, index, total }: { slide: Slide; index: 
       <div className={`slide-enter flex flex-col gap-5 ${side === 'full' ? 'items-center' : ''}`} key={slide.id}>
         <div className="flex items-center gap-3">
           <span className={`h-[2px] w-9 ${dark ? 'bg-sky2' : 'bg-cobalt'}`} />
-          <span className={`text-[11px] uppercase tracking-[0.26em] ${dark ? 'text-sky2' : 'text-cobalt'}`}>{slide.kicker}</span>
+          <span className={`text-[13px] uppercase tracking-[0.24em] ${dark ? 'text-sky2' : 'text-cobalt'}`}>{slide.kicker}</span>
         </div>
-        <h2 className={`font-display text-[clamp(30px,3.6vw,50px)] font-bold leading-[1.05] ${dark ? 'text-white' : 'text-navy'}`}>
+        <h2 className={`font-display text-[clamp(36px,4.1vw,58px)] font-bold leading-[1.03] ${dark ? 'text-white' : 'text-navy'}`}>
           {slide.title}
         </h2>
         <div className={`stagger flex flex-col gap-5 ${side === 'full' ? 'items-center' : ''}`}>
           {(slide.blocks ?? []).map((b, i) => (
-            <BlockView key={i} b={b} dark={dark} />
+            <BlockView key={i} b={b} dark={dark} stage={stage} onStage={onStage} />
           ))}
         </div>
       </div>
-      <div className={`mt-7 text-[11px] uppercase tracking-[0.22em] ${dark ? 'text-white/35' : 'text-navy/35'}`}>
+      <div className={`mt-7 text-[13px] uppercase tracking-[0.22em] ${dark ? 'text-white/35' : 'text-navy/35'}`}>
         {String(index + 1).padStart(2, '0')} / {total}
       </div>
     </div>

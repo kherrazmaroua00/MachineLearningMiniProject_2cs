@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import type { SceneId } from '../data/slides'
 import {
   BarsScene, BitsScene, CloudScene, ClosingScene, FunnelScene, HdbscanScene,
-  HeroScene, LeadScene, MorphScene, PillarsScene, PipelineScene, RulesScene,
+  HeroScene, LeadScene, MatrixScene, MorphScene, PipelineScene, RulesScene,
   type SceneState,
 } from './scenes'
 
@@ -20,7 +20,7 @@ const CAMERAS: Record<SceneId, [number, number, number]> = {
   rules: [0, 0.4, 11],
   funnel: [0, -0.6, 12],
   lead: [0, 0.4, 10.5],
-  pillars: [0, 1.6, 11.5],
+  matrix: [0, 9.2, 8.4],
   closing: [0, 0.4, 10.5],
 }
 
@@ -48,14 +48,14 @@ function CameraRig({ scene, resetKey }: { scene: SceneId; resetKey: number }) {
 
 const SCALES: Record<SceneId, number> = {
   hero: 1, bits: 0.58, pipeline: 0.62, morph: 0.5, cloud: 0.5, hdbscan: 0.5,
-  bars: 0.58, rules: 0.6, funnel: 0.68, lead: 0.9, pillars: 0.66, closing: 1,
+  bars: 0.58, rules: 0.6, funnel: 0.68, lead: 0.9, matrix: 0.58, closing: 1,
 }
 
 function SceneSwitch({ scene, slide, state }: { scene: SceneId; slide: string; state: SceneState }) {
   switch (scene) {
     case 'hero': return <HeroScene />
     case 'bits': return <BitsScene />
-    case 'pipeline': return <PipelineScene />
+    case 'pipeline': return <PipelineScene state={state} />
     case 'morph': return <MorphScene state={state} />
     case 'cloud': return <CloudScene state={state} />
     case 'hdbscan': return <HdbscanScene />
@@ -63,7 +63,7 @@ function SceneSwitch({ scene, slide, state }: { scene: SceneId; slide: string; s
     case 'rules': return <RulesScene state={state} />
     case 'funnel': return <FunnelScene />
     case 'lead': return <LeadScene state={state} />
-    case 'pillars': return <PillarsScene />
+    case 'matrix': return <MatrixScene />
     case 'closing': return <ClosingScene />
   }
 }

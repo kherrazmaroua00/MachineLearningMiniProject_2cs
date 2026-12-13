@@ -10,6 +10,7 @@ export default function App() {
   const [overview, setOverview] = useState(false)
   const [resetKey, setResetKey] = useState(0)
   const [morph, setMorph] = useState(1)
+  const [stage, setStage] = useState(0)
   const [isolate, setIsolate] = useState<number | null>(null)
   const [overlayMol, setOverlayMol] = useState(false)
   const [kinaseOnly, setKinaseOnly] = useState(false)
@@ -34,6 +35,7 @@ export default function App() {
     setIsolate(null)
     setOverlayMol(false)
     setKinaseOnly(false)
+    setStage(0)
     if (slide.scene === 'morph') {
       setMorph(1)
       const t = setTimeout(() => setMorph(0), 1500)
@@ -55,6 +57,7 @@ export default function App() {
         else document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
       } else if (k === 'o' || k === 'O') setOverlayMol((v) => !v)
       else if (k === 'm' || k === 'M') setMorph((v) => (v > 0.5 ? 0 : 1))
+      else if (k === '1' || k === '2' || k === '3') setStage(parseInt(k, 10) - 1)
       else if (k === 'Escape') setOverview(false)
     }
     addEventListener('keydown', onKey)
@@ -62,8 +65,8 @@ export default function App() {
   }, [step, slide.scene])
 
   const state = useMemo(
-    () => ({ morph, isolate, overlay: overlayMol, kinaseOnly, setHover }),
-    [morph, isolate, overlayMol, kinaseOnly],
+    () => ({ stage, morph, isolate, overlay: overlayMol, kinaseOnly, setHover }),
+    [stage, morph, isolate, overlayMol, kinaseOnly],
   )
 
   const orbit = ['morph', 'cloud', 'hdbscan', 'lead', 'bars', 'hero', 'closing'].includes(slide.scene)
@@ -80,7 +83,7 @@ export default function App() {
         orbit={orbit}
       />
 
-      <Overlay slide={slide} index={index} total={SLIDES.length} />
+      <Overlay slide={slide} index={index} total={SLIDES.length} stage={stage} onStage={setStage} />
       <ActRail slide={slide} dark={dark} />
 
       {/* --- per-slide interactive controls ------------------------------- */}
